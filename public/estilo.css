@@ -1,0 +1,136 @@
+/* ===================== Visual da interface ===================== */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #0c1a12;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #fff; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+}
+body { position: fixed; inset: 0; }
+#tela { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.oculto { display: none !important; }
+
+/* ---------- tela inicial ---------- */
+#inicio {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 30% 20%, #2ea44f 0%, #155d32 45%, #0b2a17 100%);
+  padding: 16px; z-index: 50;
+}
+.cartao {
+  width: min(440px, 100%); background: rgba(0,0,0,0.35); border-radius: 22px; padding: 26px 22px;
+  text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.15);
+}
+#titulo { margin: 0; font-size: clamp(34px, 9vw, 52px); letter-spacing: 1px; text-shadow: 0 4px 0 #ff2bd6, 0 8px 18px rgba(0,0,0,0.5); }
+#subtitulo { margin: 6px 0 20px; font-size: 17px; opacity: 0.9; }
+#apelido {
+  width: 100%; font-size: 20px; padding: 14px 16px; border-radius: 14px; border: none; outline: none;
+  text-align: center; color: #123; background: #fff; -webkit-user-select: text; user-select: text;
+}
+#entrar {
+  margin-top: 12px; width: 100%; font-size: 22px; font-weight: 800; padding: 14px; border: none; border-radius: 14px;
+  background: #ffcc00; color: #222; cursor: pointer; box-shadow: 0 5px 0 #b38f00;
+}
+#entrar:active { transform: translateY(3px); box-shadow: 0 2px 0 #b38f00; }
+#erro { color: #ffb3b3; min-height: 1em; margin: 10px 0 0; }
+.ajuda { margin-top: 14px; font-size: 13px; opacity: 0.85; line-height: 1.5; text-align: left; }
+.ajuda .regras { margin-top: 8px; }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#topo {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; align-items: center; white-space: nowrap;
+  background: rgba(0,0,0,0.55); padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 16px;
+}
+#fase { padding: 2px 10px; border-radius: 999px; background: #2e9e4f; }
+#fase.cacando { background: #d62020; }
+#fase.escondendo { background: #1f6fd1; }
+#tempo { font-variant-numeric: tabular-nums; font-size: 20px; }
+#papel {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
+  background: rgba(0,0,0,0.55); padding: 6px 12px; border-radius: 12px; font-weight: 700; font-size: 14px;
+}
+#lugar {
+  position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 36px); left: max(10px, env(safe-area-inset-left));
+  font-size: 12px; opacity: 0.85; text-shadow: 0 1px 3px #000;
+}
+#feed {
+  position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 46px); right: max(10px, env(safe-area-inset-right));
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 13px;
+}
+#feed div { background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 8px; animation: some 6s forwards; }
+@keyframes some { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+#anuncio {
+  position: absolute; top: 26%; left: 50%; transform: translate(-50%, -50%); text-align: center;
+  opacity: 0; transition: opacity 0.25s; width: 94%;
+}
+#anuncio.mostrar { opacity: 1; }
+#anuncioTexto { font-size: clamp(26px, 6vw, 52px); font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,0.6), 0 0 20px rgba(0,0,0,0.5); }
+#anuncioSub { font-size: clamp(15px, 3vw, 22px); font-weight: 700; margin-top: 6px; text-shadow: 0 2px 4px #000; }
+
+#mira {
+  position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%);
+  border: 2px solid rgba(255,255,255,0.9); border-radius: 50%; box-shadow: 0 0 3px #000;
+}
+#mira::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; background: #fff; border-radius: 50%; transform: translate(-50%, -50%); }
+#miraRecarga { position: absolute; inset: -6px; border-radius: 50%; border: 3px solid transparent; }
+
+#btnPlacar {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+  pointer-events: auto; font-size: 20px; border: none; border-radius: 12px; background: rgba(0,0,0,0.55);
+  color: #fff; width: 44px; height: 38px; cursor: pointer; z-index: 30;
+}
+#dicaMouse {
+  position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 10px; font-size: 14px;
+}
+#placar {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40;
+  background: rgba(10,20,14,0.9); border-radius: 18px; padding: 14px 18px; min-width: min(420px, 92vw);
+  max-height: 80vh; overflow: auto; pointer-events: auto;
+}
+#placar h2 { margin: 0 0 8px; text-align: center; }
+#placar table { width: 100%; border-collapse: collapse; font-size: 15px; }
+#placar th, #placar td { padding: 6px 8px; text-align: center; }
+#placar td:first-child, #placar th:first-child { text-align: left; }
+#placar tr.eu td { background: rgba(255,204,0,0.2); }
+.bolinhaCor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+#vendado {
+  position: absolute; inset: 0; background: #000; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 18px; z-index: 20; padding: 20px;
+}
+#vendado .grande { font-size: clamp(26px, 6vw, 44px); font-weight: 900; color: #ff4d4d; }
+#vendado .contador { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* ---------- controles de toque ---------- */
+#toque { position: absolute; inset: 0; pointer-events: auto; touch-action: none; z-index: 15; }
+#joyBase {
+  display: none; position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+  border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35);
+}
+#joyBola {
+  position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%;
+  background: rgba(255,255,255,0.55); transform: translate(-50%, -50%);
+}
+#btnAtirar, #btnPular {
+  position: absolute; border: none; color: #fff; font-weight: 900; border-radius: 50%;
+  touch-action: none; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+#btnAtirar {
+  right: max(22px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom));
+  width: 96px; height: 96px; background: rgba(255,43,214,0.8); font-size: 16px;
+}
+#btnPular {
+  right: calc(max(22px, env(safe-area-inset-right)) + 110px); bottom: max(22px, env(safe-area-inset-bottom));
+  width: 72px; height: 72px; background: rgba(40,120,255,0.7); font-size: 13px;
+}
+#btnAtirar.apertado, #btnPular.apertado { transform: scale(0.92); filter: brightness(1.2); }
+#btnAtirar.desligado { display: none; }
+
+@media (max-width: 600px) {
+  #topo { font-size: 13px; padding: 5px 10px; gap: 6px; top: max(52px, env(safe-area-inset-top)); }
+  #tempo { font-size: 16px; }
+  #feed { top: 96px; font-size: 11px; }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1f7a3d">
+  <title>Molesta Bruno</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <canvas id="tela"></canvas>
+
+  <!-- ============ TELA INICIAL ============ -->
+  <div id="inicio">
+    <div class="cartao">
+      <h1 id="titulo">Molesta Bruno</h1>
+      <p id="subtitulo">Esconde-Esconde da Escola</p>
+      <input id="apelido" type="text" maxlength="16" placeholder="Seu apelido" autocomplete="off" autocapitalize="words" enterkeyhint="go">
+      <button id="entrar">ENTRAR</button>
+      <p id="erro"></p>
+      <div class="ajuda">
+        <div><b>PC:</b> WASD anda · mouse olha · clique atira · espaço pula · TAB placar</div>
+        <div><b>Celular:</b> joystick à esquerda · arraste à direita para olhar · botões ATIRAR e PULAR</div>
+        <div class="regras">🙈 Se esconda! O <b>pegador</b> tem uma arma de tinta. Quem for pintado vira <b>ajudante</b> e caça junto.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INTERFACE DURANTE O JOGO ============ -->
+  <div id="hud" class="oculto">
+    <div id="topo">
+      <span id="fase">LOBBY</span>
+      <span id="tempo"></span>
+      <span id="restantes"></span>
+    </div>
+    <div id="papel"></div>
+    <div id="lugar"></div>
+    <div id="feed"></div>
+    <div id="anuncio"><div id="anuncioTexto"></div><div id="anuncioSub"></div></div>
+    <div id="mira" class="oculto"><div id="miraRecarga"></div></div>
+    <button id="btnPlacar" title="Placar (TAB)">🏆</button>
+    <div id="dicaMouse" class="oculto">Clique na tela para controlar com o mouse</div>
+
+    <div id="placar" class="oculto">
+      <h2>🏆 Placar</h2>
+      <table>
+        <thead><tr><th>Jogador</th><th>🎨 Pintou</th><th>🛡️ Sobreviveu</th></tr></thead>
+        <tbody id="placarCorpo"></tbody>
+      </table>
+    </div>
+
+    <!-- tela preta do pegador enquanto os outros se escondem -->
+    <div id="vendado" class="oculto">
+      <div class="grande">🎯 Você é o PEGADOR!</div>
+      <div>Os outros estão se escondendo...</div>
+      <div id="vendadoTempo" class="contador">60</div>
+    </div>
+
+    <!-- controles de toque (celular) -->
+    <div id="toque" class="oculto">
+      <div id="joyBase"><div id="joyBola"></div></div>
+      <button id="btnPular">PULAR</button>
+      <button id="btnAtirar">ATIRAR</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

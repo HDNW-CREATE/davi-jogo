@@ -1,0 +1,9 @@
+# Configuração para publicar no Render (render.com) de graça
+services:
+  - type: web
+    name: molesta-bruno
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /saude
