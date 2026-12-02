@@ -6,12 +6,14 @@
 //                                 Z = sul/frente(+)/norte/fundo(-)
 //                                 Y = altura
 //
-//  TÉRREO  (y = 0): Praça da frente, HALL DE ENTRADA (pé-direito duplo,
-//                   igual ao vídeo da entrada), AUDITÓRIO e a ESCADA.
-//  2º ANDAR (y = 4): Mezanino em volta do vão do hall, banheiros,
-//                   corredor das salas e laboratórios (fotos 1 a 4),
-//                   corredor da biblioteca, corredor das janelas,
-//                   sala de apoio e os dois terraços.
+//  ENTRADA = 2º ANDAR (y = 0): a entrada da escola fica no MESMO nível
+//        do 2º andar. Praça da frente, HALL DE ENTRADA (pé-direito duplo,
+//        fachada de vidro, recepção, auditório), banheiros, corredor das
+//        salas e laboratórios, corredor do Departamento de Ensino,
+//        corredor das janelas, sala de apoio e os terraços.
+//  3º ANDAR  (y = 4): mezanino em volta do vão do hall (sobe pela escada
+//        do hall). Vai crescer quando chegar o vídeo do 3º andar.
+//  CANTINA  (y = -4): desce pela escada ao lado dos banheiros.
 //
 //  Para mudar uma sala de lugar, procure o nome dela aqui embaixo.
 // =====================================================================
@@ -72,8 +74,12 @@ export function construirMapa(opcoes = {}) {
   const zonas = [];    // nomes dos lugares (aparece no canto da tela)
   const rnd = aleatorio(20240607);
 
-  const N2 = 4;      // altura do piso do 2º andar
-  const T2 = 7.2;    // altura do forro do 2º andar
+  const P = 0;       // piso do nível da entrada (= 2º andar)
+  const TP = 3.2;    // forro dos corredores e salas desse nível
+  const N3 = 4;      // piso do 3º andar (mezanino)
+  const T3 = 7.2;    // forro do 3º andar / teto do hall
+  const NC = -4;     // piso da cantina
+  const TC = -0.6;   // forro da cantina
 
   // ------------------------------------------------------------------
   //  Ferramentas básicas
@@ -441,15 +447,97 @@ export function construirMapa(opcoes = {}) {
     Q.box(-W / 2 + 0.6, y, 1.0, -W / 2 + 0.9, y + 1.7, 1.3, 0xf5f0e1);
   }
 
-  // ==================================================================
-  //  TÉRREO
-  // ==================================================================
+  // Escritório (secretaria, coordenação): mesas com computador e armários
+  function escritorio(x1, z1, x2, z2, y, ladoQuadro) {
+    const { Q, W, D } = quadroDaSala(x1, z1, x2, z2, ladoQuadro);
+    // balcão de atendimento perto da porta (fundo da sala)
+    Q.box(-W / 2 + 0.2, y, D - 2.6, 0.5, y + 1.05, D - 2.0, COR.armarioMadeira);
+    for (const [u, v] of [[-2.8, 1.2], [0.2, 1.2], [2.8, 1.2], [-2.8, 4.0], [2.8, 4.0]]) {
+      if (Math.abs(u) > W / 2 - 1 || v > D - 3) continue;
+      mesa(Q, u - 0.8, v - 0.4, u + 0.8, v + 0.4, y, 0.76, COR.tampo);
+      monitor(Q.sub(u, v - 0.15, 2), 0, 0, y + 0.76);
+      cadeira(Q.sub(u, v + 0.8, 0), 0, 0, y, COR.preto);
+    }
+    for (let u = -W / 2 + 0.2; u < -W / 2 + 3; u += 0.95) armarioFechado(Q, u, 0.15, u + 0.9, 0.65, y, 2.0);
+    armarioAberto(Q.sub(W / 2 - 0.8, 0.65, 0), y, COR.armario);
+    const [vx, vz] = Q.p(W / 2 - 0.5, D - 0.6);
+    vaso(vx, y, vz, 0.8);
+  }
 
-  // Gramado em volta de tudo
-  cx(-90, -1, -100, 100, -0.02, 80, COR.grama);
+  // Cantina: balcão, vitrine de salgados, cozinha e mesas
+  function cantina(x1, z1, x2, z2, y) {
+    const zb = z1 + 2.6;
+    cx(x1 + 3, y, zb - 0.4, x2 - 5, y + 1.05, zb + 0.4, COR.madeira);           // balcão
+    cx(x1 + 2.9, y + 1.05, zb - 0.45, x2 - 4.9, y + 1.1, zb + 0.45, COR.granito);
+    cx(x1 + 4, y + 1.1, zb - 0.3, x1 + 8, y + 1.6, zb + 0.3, COR.vidro, { mat: 'vidro' }); // vitrine
+    vis(x1 + 4.2, y + 1.11, zb - 0.2, x1 + 7.8, y + 1.25, zb + 0.2, 0xe0a050);   // salgados :)
+    vis(x1 + 10, y + 1.1, zb - 0.2, x1 + 10.4, y + 1.5, zb + 0.2, 0x2c3e50);     // caixa registradora
+    // cozinha (atrás do balcão)
+    for (let i = 0; i < 2; i++) cx(x1 + 0.2 + i * 0.9, y, z1 + 0.2, x1 + 1.0 + i * 0.9, y + 2.0, z1 + 0.9, 0xe8e8e8);
+    cx(x1 + 3, y, z1 + 0.15, x1 + 7, y + 0.9, z1 + 0.8, 0xbfc5ca);                 // pia/bancada
+    cx(x1 + 8, y, z1 + 0.15, x1 + 9, y + 0.9, z1 + 0.8, 0x3d3d3d);                 // fogão
+    cx(x2 - 4.5, y, z1 + 0.15, x2 - 3.3, y + 1.9, z1 + 0.85, COR.vermelho);       // geladeira de bebidas
+    vis(x2 - 4.4, y + 0.2, z1 + 0.86, x2 - 3.4, y + 1.8, z1 + 0.88, 0xa9d8ff, 'basico');
+    placa('CANTINA', (x1 + x2) / 2 - 2, y + 2.55, z1 + 0.13, 'z', 3.0, 0.6, 1, '#d35400', '#ffffff');
+    placa('SALGADOS · SUCOS · LANCHES', (x1 + x2) / 2 + 3.5, y + 2.55, z1 + 0.13, 'z', 3.4, 0.4, 1, '#2b2b2b', '#ffcc00');
+    // mesas com 4 cadeiras
+    for (const mx of [x1 + 3, x1 + 7, x1 + 11, x1 + 15, x1 + 19]) {
+      for (const mz of [z1 + 7.5, z1 + 11, z1 + 14.5]) {
+        if (mx > x2 - 2 || mz > z2 - 1.5) continue;
+        if (mx > x2 - 7 && mz > z2 - 5) continue; // deixa livre o pé da escada
+        mesa(quadro(0, 0, 1, 0), mx - 0.6, mz - 0.4, mx + 0.6, mz + 0.4, y, 0.76, 0xf0f0f0);
+        for (const dx of [-0.32, 0.32]) {
+          cadeira(quadro(mx + dx, mz - 0.75, -1, 0), 0, 0, y, 0xe67e22);
+          cadeira(quadro(mx + dx, mz + 0.75, 1, 0), 0, 0, y, 0xe67e22);
+        }
+      }
+    }
+    for (const [lx, lz] of [[x1 + 0.5, z2 - 0.6], [x2 - 0.5, z1 + 4], [x1 + 0.5, z1 + 4]]) lixeira(lx, y, lz, 0x27ae60);
+    for (const [px, pz] of [[(x1 + x2) / 2 - 4, (z1 + z2) / 2 + 1], [(x1 + x2) / 2 + 4, (z1 + z2) / 2 + 1]]) {
+      cx(px - 0.3, y, pz - 0.3, px + 0.3, TC, pz + 0.3, COR.coluna);
+    }
+  }
 
-  // ---------- PRAÇA DA FRENTE (entrada) ----------
-  piso(-34, 20, 40, 26, 0, COR.calcada);
+  // Guarda-corpo de barras brancas (igual ao das fotos do mezanino)
+  function guardaBarras(x1, z1, x2, z2, y) {
+    const horiz = x2 - x1 > z2 - z1;
+    vis(x1, y + 1.0, z1, x2, y + 1.06, z2, COR.branco);
+    vis(x1, y + 0.08, z1, x2, y + 0.12, z2, COR.branco);
+    const de = horiz ? x1 : z1, ate = horiz ? x2 : z2;
+    for (let p = de; p <= ate; p += 0.16) {
+      if (horiz) vis(p, y, z1, p + 0.03, y + 1.0, z2, COR.branco);
+      else vis(x1, y, p, x2, y + 1.0, p + 0.03, COR.branco);
+    }
+    bloqueio(x1, y, z1, x2, y + 1.5, z2);
+  }
+
+  function cavalete(x, z, eixoNormal, cor) {
+    if (eixoNormal === 'z') {
+      vis(x - 0.55, 0.5, z - 0.02, x + 0.55, 2.0, z + 0.02, COR.preto);
+      vis(x - 0.48, 0.58, z - 0.03, x + 0.48, 1.92, z + 0.03, cor, 'basico');
+      cx(x - 0.6, 0, z - 0.3, x + 0.6, 0.05, z + 0.3, COR.preto, { solido: false });
+      bloqueio(x - 0.55, 0, z - 0.1, x + 0.55, 2, z + 0.1);
+    } else {
+      vis(x - 0.02, 0.5, z - 0.55, x + 0.02, 2.0, z + 0.55, COR.preto);
+      vis(x - 0.03, 0.58, z - 0.48, x + 0.03, 1.92, z + 0.48, cor, 'basico');
+      cx(x - 0.3, 0, z - 0.6, x + 0.3, 0.05, z + 0.6, COR.preto, { solido: false });
+      bloqueio(x - 0.1, 0, z - 0.55, x + 0.1, 2, z + 0.55);
+    }
+  }
+
+  // ==================================================================
+  //  TERRENO
+  // ==================================================================
+  // Gramado com um "buraco" embaixo da cantina (que fica abaixo do chão)
+  const G = (x1, z1, x2, z2) => cx(x1, -0.4, z1, x2, -0.02, z2, COR.grama);
+  G(-90, 0.2, 100, 80);
+  G(-90, -100, 100, -27);
+  G(-90, -27, -12, 0.2);
+  G(14.6, -27, 100, 0.2);
+
+  // ---------- PRAÇA DA FRENTE ----------
+  piso(-34, 20, 14, 26, 0, COR.calcada);
+  piso(14, 22, 40, 26, 0, COR.calcada);
   piso(-3, 26, 3, 46, 0, COR.calcada);
   piso(-34, 34, -3, 37, 0, COR.calcada);
   piso(3, 34, 40, 37, 0, COR.calcada);
@@ -469,134 +557,199 @@ export function construirMapa(opcoes = {}) {
     else bloqueio(fixo - 0.1, 0, de, fixo + 0.1, 3, ate);
   }
   grade('x', 46, -34, 40);
-  grade('z', -34, 24, 46);
+  grade('z', -34, 20, 46);
   grade('z', 40, 22, 46);
 
-  // Árvores e arbustos da praça (ótimos para se esconder atrás)
   for (const [x, z, s] of [[-28, 30, 1.1], [-22, 41, 1], [-14, 30, 0.9], [-11, 42, 1.2], [10, 42, 1], [15, 30, 1.1],
                            [24, 41, 1.2], [31, 30, 1], [36, 42, 0.9], [-30, 43, 1], [-20, 29, 0.8], [26, 29, 0.9]]) arvore(x, 0, z, s);
   for (const x of [-30, -26, -22, -18, 18, 22, 26, 30, 34]) arbusto(x, 0, 27.3, 0.9 + rnd() * 0.3);
   for (const x of [-8, 8]) for (const z of [29, 40]) arbusto(x, 0, z, 1);
-  // bancos da praça
   for (const [x, z] of [[-6, 32], [6, 32], [-6, 39], [6, 39], [-18, 38.5], [18, 38.5]]) {
     cx(x - 0.9, 0, z - 0.25, x + 0.9, 0.45, z + 0.25, 0x8a8f96);
     cx(x - 0.9, 0.45, z - 0.25, x + 0.9, 0.5, z + 0.25, 0xa0703c, { solido: false });
   }
-  // mastros das bandeiras
   for (const [x, cor] of [[-8, 0x009c3b], [-9.5, 0xffdf00], [-11, 0x2e9e4f]]) {
     cx(x - 0.06, 0, 22.5 - 0.06, x + 0.06, 9, 22.5 + 0.06, 0xdcdcdc);
     vis(x + 0.06, 7.6, 22.48, x + 1.4, 8.6, 22.52, cor);
   }
-  // Placa com o nome do jogo em cima da marquise
   cx(-4, 3.5, 20, 4, 3.75, 23, COR.parede); // marquise
   placa(titulo, 0, 4.4, 20.25, 'z', 7, 1.0, 1, '#1f7a3d', '#ffffff');
 
-  // ---------- HALL DE ENTRADA (vídeo da entrada) ----------
-  piso(-14, 0, 14, 20, 0, COR.pisoClaro);
+  // ==================================================================
+  //  HALL DE ENTRADA (vídeo da entrada + fotos do hall)
+  //  Pé-direito duplo: o vão central vai até o teto do 3º andar.
+  // ==================================================================
+  piso(-14, 0, 14, 20, P, COR.pisoClaro);
   zona('Hall de entrada', -14, -1, 0, 14, 3.9, 20);
-  zona('Hall de entrada (vão)', -7, 3.9, 6, 7, 8, 15);
 
-  // fachada de vidro (frente da escola)
+  // fachada de vidro (frente da escola) com porta de vidro
   cx(-14, 0, 19.96, -3, 4, 20.04, COR.vidro, { mat: 'vidro' });
   cx(3, 0, 19.96, 14, 4, 20.04, COR.vidro, { mat: 'vidro' });
   cx(-3, 3, 19.96, 3, 4, 20.04, COR.vidro, { mat: 'vidro' });
-  cx(-14, 4, 19.96, 14, T2, 20.04, COR.vidro, { mat: 'vidro' });
+  cx(-14, 4, 19.96, 14, T3, 20.04, COR.vidro, { mat: 'vidro' });
   for (let x = -14; x <= 14.01; x += 2.75) {
     const y0 = Math.abs(x) < 3.1 ? 3 : 0;
-    vis(x - 0.05, y0, 19.9, x + 0.05, T2, 20.1, COR.aluminio);
+    vis(x - 0.08, y0, 19.88, x + 0.08, T3, 20.12, COR.coluna);
   }
-  for (const x of [-3, 3]) vis(x - 0.07, 0, 19.88, x + 0.07, 3, 20.12, COR.aluminio);
+  for (const x of [-3, 3]) vis(x - 0.1, 0, 19.86, x + 0.1, 3, 20.14, COR.coluna);
   vis(-14, 2.95, 19.9, 14, 3.05, 20.1, COR.aluminio);
-  vis(-14, 3.7, 19.88, 14, 4.05, 20.12, COR.parede);
+  vis(-14, 3.7, 19.86, 14, 4.25, 20.14, COR.coluna); // viga cinza da fachada
+  tatil(-0.2, 12, 0.2, 20, P, 0);
+  tatil(-1, 18.4, 1, 19.6, P, 3);
 
-  // paredes do hall (térreo)
-  parede('z', -14, 0, 20, 0, N2, [{ c: 5, l: 3, tipo: 'vao', h: 2.7 }]);          // oeste: auditório
-  parede('z', 14, 0, 20, 0, N2);                                                // leste
-  parede('x', 0, -14, 14, 0, N2, [{ c: 10.5, l: 4.2, tipo: 'vao', h: 3.2 }]);   // fundo: escada
+  // paredes do hall (nível da entrada)
+  parede('z', -14, 0, 20, P, N3, [
+    { c: 2, l: 3.8, tipo: 'vao', h: 3.0 },     // corredor das janelas
+    { c: 15, l: 3, tipo: 'vao', h: 2.7 },      // auditório
+  ]);
+  parede('z', 14, 0, 20, P, N3, [{ c: 17, l: 2.0, tipo: 'vao', h: 2.4 }]); // porta do terraço
+  parede('x', 0, -14, 14, P, N3, [
+    { c: 1.2, l: 14.4, tipo: 'vao', h: 3.2 },  // passagem para os banheiros e corredores
+    { c: 10.5, l: 4.2, tipo: 'vao', h: 3.2 },  // escada que desce para a cantina
+  ]);
   // porta de vidro do auditório + placa
-  vis(-14.12, 0, 3.5, -13.88, 2.7, 3.58, 0x1f5f35);
-  vis(-14.12, 0, 6.42, -13.88, 2.7, 6.5, 0x1f5f35);
-  vis(-14.12, 2.62, 3.5, -13.88, 2.7, 6.5, 0x1f5f35);
-  cx(-13.5, 0, 3.55, -12.45, 2.6, 3.6, COR.vidro, { mat: 'vidro' }); // folha aberta
-  placa('AUDITÓRIO', -13.87, 3.15, 5, 'x', 2.0, 0.45, 1);
-  placa('ESCADA', 10.5, 3.5, 0.13, 'z', 1.2, 0.32, 1);
-  // elevador (porta de inox)
+  vis(-14.12, 0, 13.5, -13.88, 2.7, 13.58, 0x1f5f35);
+  vis(-14.12, 0, 16.42, -13.88, 2.7, 16.5, 0x1f5f35);
+  vis(-14.12, 2.62, 13.5, -13.88, 2.7, 16.5, 0x1f5f35);
+  cx(-13.5, 0, 16.42, -12.45, 2.6, 16.47, COR.vidro, { mat: 'vidro' });
+  placa('AUDITÓRIO', -13.87, 3.2, 15, 'x', 2.0, 0.45, 1);
+  // porta do terraço (vidro)
+  vis(13.88, 0, 15.95, 14.12, 2.45, 16.05, COR.aluminio);
+  vis(13.88, 0, 17.95, 14.12, 2.45, 18.05, COR.aluminio);
+  vis(13.88, 2.4, 16, 14.12, 2.48, 18, COR.aluminio);
+  placa('TERRAÇO', 13.86, 2.8, 17, 'x', 1.2, 0.3, -1);
+  placa('ESCADA ↓ CANTINA', 10.5, 3.45, 0.13, 'z', 2.2, 0.3, 1);
+  // elevador
   vis(12.75, 0, 0.1, 13.85, 2.1, 0.14, 0xc7ccd1);
   vis(13.29, 0, 0.14, 13.31, 2.1, 0.15, 0x7f8c8d);
 
-  // colunas do hall
-  for (const [x, z] of [[-7, 6], [7, 6], [-7, 15], [7, 15], [-7, 10.5], [7, 10.5]]) cx(x - 0.35, 0, z - 0.35, x + 0.35, T2, z + 0.35, COR.coluna);
+  // colunas cinza do hall
+  for (const [x, z] of [[-7, 6], [7, 6], [-7, 15], [7, 15], [-7, 10.5], [7, 10.5]]) cx(x - 0.4, 0, z - 0.4, x + 0.4, T3, z + 0.4, COR.coluna);
 
-  // laje do mezanino (deixa o vão no meio)
-  piso(-14, 0, 14, 6, N2, COR.pisoClaro);
-  piso(-14, 15, 14, 20, N2, COR.pisoClaro);
-  piso(-14, 6, -7, 15, N2, COR.pisoClaro);
-  piso(7, 6, 14, 15, N2, COR.pisoClaro);
-  luzes(-14, 0, 14, 6, 3.7, 4, true);
-  luzes(-14, 15, 14, 20, 3.7, 4.5, true);
-  // faixa bege pendurada (igual à da foto)
-  vis(-6.65, 3.15, 15.0, 6.65, 3.7, 15.08, COR.bege);
-
-  // móveis do hall
-  sofa(quadro(10.1, 9.0, 1, 0), -1.1, 1.1, 0);
-  sofa(quadro(10.1, 12.8, -1, 0), -1.1, 1.1, 0);
-  cadeira(quadro(12.4, 10.9, 0, -1), 0, 0, 0, COR.preto);
-  mesa(quadro(0, 0, 1, 0), 9.1, 10.3, 11.1, 11.5, 0, 0.45, COR.tampoEscuro);
-  // balcão da recepção
-  cx(-12.5, 0, 16, -8.8, 1.1, 16.7, COR.madeira);
-  cx(-12.6, 1.1, 15.9, -8.7, 1.15, 16.8, COR.granito);
-  cx(-12.5, 0, 16.7, -11.8, 1.1, 18.6, COR.madeira);
-  cadeira(quadro(-10.5, 17.6, 1, 0), 0, 0, 0, COR.preto);
-  // cavaletes com cartazes
-  function cavalete(x, z, eixoNormal, cor) {
-    if (eixoNormal === 'z') {
-      vis(x - 0.55, 0.5, z - 0.02, x + 0.55, 2.0, z + 0.02, COR.preto);
-      vis(x - 0.48, 0.58, z - 0.03, x + 0.48, 1.92, z + 0.03, cor, 'basico');
-      cx(x - 0.6, 0, z - 0.3, x + 0.6, 0.05, z + 0.3, COR.preto, { solido: false });
-      bloqueio(x - 0.55, 0, z - 0.1, x + 0.55, 2, z + 0.1);
-    } else {
-      vis(x - 0.02, 0.5, z - 0.55, x + 0.02, 2.0, z + 0.55, COR.preto);
-      vis(x - 0.03, 0.58, z - 0.48, x + 0.03, 1.92, z + 0.48, cor, 'basico');
-      cx(x - 0.3, 0, z - 0.6, x + 0.3, 0.05, z + 0.6, COR.preto, { solido: false });
-      bloqueio(x - 0.1, 0, z - 0.55, x + 0.1, 2, z + 0.55);
+  // ---------- ESCADA DO HALL: sobe para o 3º andar ----------
+  // (degraus cinza-escuros e corrimão branco, como na foto)
+  for (let i = 1; i <= 16; i++) {
+    const za = 6.0 + 0.4 * (16 - i), zb = za + 0.4;
+    cx(8.6, 0, za, 12.4, i * 0.25, zb, i % 2 ? 0x55585e : 0x5d6066);
+    vis(8.6, i * 0.25, za, 12.4, i * 0.25 + 0.01, za + 0.05, 0xb0b5ba);
+    for (const xs of [8.5, 12.45]) {
+      vis(xs, i * 0.25, za + 0.18, xs + 0.05, i * 0.25 + 1.0, za + 0.22, COR.branco);
+      vis(xs, i * 0.25 + 0.95, za - 0.02, xs + 0.05, i * 0.25 + 1.0, zb + 0.02, COR.branco);
     }
   }
+  bloqueio(8.45, 0, 6.0, 8.6, 5.3, 12.4);
+  bloqueio(12.4, 0, 6.0, 12.55, 5.3, 12.4);
+  tatil(8.6, 12.4, 12.4, 13.0, P, 2);
+  // painel "O CAMPUS TÁ ON!" ao lado da escada
+  cx(7.6, 0, 10.9, 8.4, 3.0, 12.6, COR.parede);
+  placa('O CAMPUS TÁ ON!', 7.58, 1.7, 11.75, 'x', 1.6, 1.0, -1, '#f4b942', '#1f5f35');
+  zona('Escada do hall', 8.4, -1, 6, 12.6, 5, 13);
+
+  // ---------- 3º ANDAR: mezanino em volta do vão ----------
+  piso(-14, 0, 14, 6, N3, COR.pisoClaro);
+  piso(-14, 15, 14, 20, N3, COR.pisoClaro);
+  piso(-14, 6, -7, 15, N3, COR.pisoClaro);
+  // forro branco embaixo do mezanino
+  vis(-14, 3.66, 0, 14, 3.7, 6, COR.forro);
+  vis(-14, 3.66, 15, 14, 3.7, 20, COR.forro);
+  vis(-14, 3.66, 6, -7, 3.7, 15, COR.forro);
+  luzes(-14, 0, 14, 6, 3.66, 4, true);
+  luzes(-14, 15, 14, 20, 3.66, 4.5, true);
+  luzes(-14, 6, -7, 15, 3.66, 3.5, true);
+  // vigas brancas embaixo do guarda-corpo (como nas fotos)
+  vis(-6.6, 3.05, 5.82, 8.6, 3.7, 6.0, COR.branco);
+  vis(-6.6, 3.05, 15.0, 6.6, 3.7, 15.18, COR.branco);
+  vis(7.4, 3.05, 15.0, 14, 3.7, 15.18, COR.branco);
+  vis(-7.18, 3.05, 6.4, -7.0, 3.7, 14.6, COR.branco);
+  guardaBarras(-6.6, 5.9, 6.6, 6.0, N3);
+  guardaBarras(7.4, 5.9, 8.45, 6.0, N3);
+  guardaBarras(12.55, 5.9, 14, 6.0, N3);
+  guardaBarras(-6.6, 15.0, 6.6, 15.1, N3);
+  guardaBarras(7.4, 15.0, 14, 15.1, N3);
+  guardaBarras(-7.1, 6.4, -7.0, 10.1, N3);
+  guardaBarras(-7.1, 10.9, -7.0, 14.6, N3);
+  vis(-6.65, 3.15, 15.18, 6.65, 3.7, 15.26, COR.bege); // faixa bege pendurada
+  zona('Mezanino (3º andar)', -14, 3.9, 0, 14, T3 + 1, 20);
+  parede('z', -14, 0, 20, N3, T3);
+  parede('z', 14, 0, 20, N3, T3);
+  parede('x', 0, -14, 14, N3, T3);
+  forro(-14, 0, 14, 20, T3);
+  luzes(-14, 0, 14, 20, T3, 4.5, true);
+  // portas do 3º andar (fechadas por enquanto: falta o vídeo do 3º andar)
+  const portaFechada = (eixo, fixo, c, lado) => {
+    if (eixo === 'x') {
+      vis(c - 0.55, N3, fixo + lado * 0.1, c + 0.55, N3 + 2.2, fixo + lado * 0.14, COR.madeira);
+      vis(c - 0.63, N3, fixo + lado * 0.1, c + 0.63, N3 + 2.28, fixo + lado * 0.12, COR.batente);
+    } else {
+      vis(fixo + lado * 0.1, N3, c - 0.55, fixo + lado * 0.14, N3 + 2.2, c + 0.55, COR.madeira);
+      vis(fixo + lado * 0.1, N3, c - 0.63, fixo + lado * 0.12, N3 + 2.28, c + 0.63, COR.batente);
+    }
+  };
+  portaFechada('x', 0, -10, 1); portaFechada('x', 0, -3, 1); portaFechada('x', 0, 4, 1);
+  portaFechada('z', -14, 3, 1); portaFechada('z', -14, 17, 1);
+  portaFechada('z', 14, 2.5, -1); portaFechada('z', 14, 17.5, -1);
+  placa('DEPARTAMENTO DE ADMINISTRAÇÃO', 0.5, N3 + 2.7, 0.13, 'z', 4.2, 0.45, 1);
+  for (const x of [-11, -3, 4.5]) cx(x, N3, 18.6, x + 2.2, N3 + 0.45, 19.4, 0x8a8f96);
+  sofa(quadro(-12.5, 3.0, 0, -1), -1.1, 1.1, N3, 0x34495e);
+  sofa(quadro(12.5, 3.0, 0, 1), -1.1, 1.1, N3, 0x34495e);
+  vaso(-13.2, N3, 13.5); vaso(-13.2, N3, 1); vaso(6, N3, 1); vaso(13.2, N3, 19);
+  lixeira(-8, N3, 19.3); lixeira(9, N3, 19.3, 0x2e7d32);
+  mochila(-12.5, N3, 15.8, 0x8e44ad);
+  extintor(-13.7, N3, 7.5);
+
+  // ---------- móveis do hall (entrada) ----------
+  // recepção com tapete escuro (vídeo da entrada)
+  vis(-6, P, 14.8, -0.5, P + 0.015, 19.2, 0x2b2422);
+  cx(-4.6, P, 15.8, -1.6, 0.85, 16.6, COR.bege);
+  vis(-4.6, 0.3, 16.6, -1.6, 0.85, 16.62, 0xf5f0e1);
+  placa('RECEPÇÃO', -3.1, 0.55, 16.63, 'z', 1.4, 0.26, 1, '#f5f0e1', '#3b2f2f');
+  cadeira(quadro(-3.1, 15.2, -1, 0), 0, 0, P, COR.preto);
+  // quadro "BEM-VINDOS" com a árvore de borboletas
+  cavalete(3.5, 14.2, 'z', 0xffffff);
+  placa('BEM-VINDOS', 3.5, 1.6, 14.24, 'z', 0.9, 0.22, 1, '#ffffff', '#2b2b2b');
   cavalete(-3.8, 4.2, 'z', 0xf3c6d3);
   cavalete(3.2, 3.6, 'z', 0xe8d6f0);
-  cavalete(-10.5, 11, 'x', 0xf7e1b5);
-  cavalete(11.5, 4, 'x', 0xd6eaf8);
-  // totem verde e hidrante (perto do auditório)
-  cx(-13.7, 0, 7.4, -13.2, 1.8, 7.9, COR.verde);
-  hidrante(-13.88, 8.4, -13.65, 9.1, 0);
-  extintor(-13.6, 0, 9.4);
-  // mesa com toalha bege perto da fachada
-  cx(7.5, 0, 17.6, 10, 0.85, 18.5, COR.bege);
-  vaso(-12.8, 0, 18.8); vaso(12.8, 0, 18.8); vaso(-5, 0, 18.8, 0.8); vaso(5, 0, 18.8, 0.8);
-  lixeira(-6, 0, 0.6); lixeira(6.3, 0, 19.2); lixeira(12.8, 0, 1);
-  // TV e mural
-  vis(13.86, 1.9, 8.8, 13.9, 2.8, 10.4, COR.preto, 'basico');
-  vis(-6.5, 1.1, 0.1, -3.0, 2.4, 0.14, 0x2e9e4f, 'basico');
-  vis(-6.4, 1.2, 0.14, -3.1, 2.3, 0.15, 0xf8f8f0, 'basico');
+  cavalete(-10.5, 9.5, 'x', 0xf7e1b5);
+  // vitrines de madeira com trabalhos (foto da saída)
+  for (const x of [9.2, 10.6, 12.0]) {
+    cx(x, P, 16.4, x + 1.2, 2.0, 16.9, COR.armarioMadeira);
+    vis(x + 0.08, 0.3, 16.9, x + 1.12, 1.9, 16.93, 0xd9ecff, 'basico');
+  }
+  // ar-condicionados portáteis e saco preto (foto)
+  cx(6.6, P, 16.0, 7.2, 0.8, 16.5, 0xe9e4d6);
+  cx(6.4, P, 16.7, 7.2, 0.7, 17.2, COR.preto);
+  arbusto(6.2, P, 17.9, 0.55);
+  // sofás embaixo do mezanino oeste
+  sofa(quadro(-12.9, 8.6, 0, -1), -1.1, 1.1, P);
+  sofa(quadro(-12.9, 12.0, 0, -1), -1.1, 1.1, P);
+  // totem verde, hidrante e extintor
+  cx(-13.7, 0, 4.6, -13.2, 1.8, 5.1, COR.verde);
+  hidrante(-13.88, 6.4, -13.65, 7.1, P);
+  extintor(-13.6, 0, 5.8);
+  vis(-13.9, 1.9, 8.2, -13.86, 2.8, 9.8, COR.preto, 'basico'); // TV
+  vaso(-12.8, 0, 18.8); vaso(12.8, 0, 14.6); vaso(-5, 0, 18.8, 0.8); vaso(5, 0, 18.8, 0.8);
+  lixeira(-6, 0, 0.8, 0x1abc9c); lixeira(6.3, 0, 19.2); lixeira(-7.9, 0, 5.4, 0x1abc9c);
+  vis(-12.5, 1.1, 0.1, -9.0, 2.4, 0.14, 0x2e9e4f, 'basico');   // mural
+  vis(-12.4, 1.2, 0.14, -9.1, 2.3, 0.15, 0xf8f8f0, 'basico');
 
   // ---------- AUDITÓRIO ----------
-  piso(-34, 0, -14, 20, 0, COR.carpete);
-  zona('Auditório', -34, -1, 0, -14, 3.8, 20);
-  parede('z', -34, 0, 20, 0, N2, [], { corBaixo: 0x6b4f3a, corCima: 0xd8d2c8 });
-  parede('x', 0, -34, -14, 0, N2, [], { corBaixo: 0x6b4f3a, corCima: 0xd8d2c8 });
-  parede('x', 20, -34, -14, 0, N2, janelas(-34, -14, 4, 1.6, { peitoril: 2.4, topo: 3.3 }), { corBaixo: 0x6b4f3a, corCima: 0xd8d2c8 });
-  // palco
-  cx(-34, 0, 1, -29, 0.6, 19, COR.madeira);
-  cx(-29, 0, 4, -28.5, 0.3, 16, COR.batente);
-  // cortina do fundo do palco (dá para ir atrás dela, na coxia)
-  cx(-32.1, 0.6, 3.5, -31.9, 3.7, 16.5, COR.cortina);
-  cx(-30.8, 0.6, 2.4, -29.2, 3.7, 2.55, COR.cortina);
-  cx(-30.8, 0.6, 17.45, -29.2, 3.7, 17.6, COR.cortina);
-  vis(-29.2, 3.2, 1, -29, 3.7, 19, COR.cortina);
-  cx(-33.6, 0.6, 9.4, -32.6, 1.5, 10.6, COR.preto); // caixa de som
-  // poltronas (fileiras)
+  piso(-34, 4, -14, 20, P, COR.carpete);
+  zona('Auditório', -34, -1, 4, -14, 3.8, 20);
+  const corAud = { corBaixo: 0x6b4f3a, corCima: 0xd8d2c8 };
+  parede('z', -34, 4, 20, P, N3, [], corAud);
+  parede('x', 20, -34, -14, P, N3, janelas(-34, -14, 4, 1.6, { peitoril: 2.4, topo: 3.3 }), corAud);
+  parede('x', 4, -40, -14, P, N3); // parede entre o auditório e o corredor das janelas
+  piso(-34, 4, -14, 20, N3, 0xd9d7d0); // laje (teto)
+  cx(-34, 0, 5, -29, 0.6, 19, COR.madeira);          // palco
+  cx(-29, 0, 7, -28.5, 0.3, 17, COR.batente);        // degrau do palco
+  cx(-32.1, 0.6, 7.0, -31.9, 3.7, 17.0, COR.cortina); // cortina (coxia atrás!)
+  cx(-30.8, 0.6, 6.0, -29.2, 3.7, 6.15, COR.cortina);
+  cx(-30.8, 0.6, 17.85, -29.2, 3.7, 18.0, COR.cortina);
+  vis(-29.2, 3.2, 5, -29, 3.7, 19, COR.cortina);
+  cx(-33.6, 0.6, 11.4, -32.6, 1.5, 12.6, COR.preto);
   for (let i = 0; i < 9; i++) {
     const xr = -26 + i * 1.1;
-    for (const [z1, z2] of [[1.6, 8.4], [11.6, 18.4]]) {
+    for (const [z1, z2] of [[5.4, 11.2], [12.8, 18.6]]) {
       for (let z = z1 + 0.27; z < z2; z += 0.56) {
         vis(xr - 0.24, 0.38, z - 0.24, xr + 0.2, 0.48, z + 0.24, COR.poltrona);
         vis(xr + 0.18, 0.3, z - 0.24, xr + 0.26, 1.0, z + 0.24, COR.poltrona);
@@ -606,163 +759,157 @@ export function construirMapa(opcoes = {}) {
       bloqueio(xr + 0.18, 0, z1, xr + 0.27, 1.0, z2);
     }
   }
-  luzes(-34, 0, -14, 20, 3.7, 5, true);
-  placa('SAÍDA ➜', -14.15, 3.0, 12, 'x', 0.9, 0.28, -1);
+  luzes(-34, 4, -14, 20, 3.7, 4, true);
+  placa('SAÍDA ➜', -14.15, 3.0, 9, 'x', 0.9, 0.28, -1);
 
-  // ---------- ESCADA (liga o hall ao 2º andar) ----------
-  piso(8.4, -0.4, 12.6, 0, 0, COR.granilite);
+  // ---------- CORREDOR DAS JANELAS (sai do hall, à esquerda do painel) ----------
+  piso(-40, 0, -14, 4, P, COR.granilite);
+  forro(-40, 0, -14, 4, TP);
+  zona('Corredor das janelas', -40, P - 0.1, 0, -14, TP, 4);
+  parede('x', 0, -40, -14, P, TP, janelas(-40, -14, 3.0, 2.1));
+  luzes(-40, 0, -14, 4, TP, 4, false);
+  tatil(-40, 1.8, -14, 2.2, P, 0);
+  vis(-27.05, P + 2.6, 1.9, -26.95, TP, 2.1, COR.aluminio);
+  placa('SALA DE APOIO  ·  TERRAÇO', -27, P + 2.5, 2, 'x', 2.8, 0.34, 0, '#ffffff', '#2b2b2b');
+  vis(-22, P, 2.8, -20.6, P + 0.02, 3.6, 0xb08a5a);  // cartaz de trabalho no chão
+  mochila(-19, P, 3.5, 0x16a085); mochila(-30, P, 0.5, 0xc0392b); mochila(-33, P, 3.5);
+  vis(-16, P + 1.4, 3.88, -15.0, P + 2.2, 3.9, 0xf1c40f, 'basico');
+
+  // ---------- SALA DE APOIO (painel de vidro com faixas verdes) ----------
+  piso(-50, -4, -40, 8, P, COR.granilite);
+  forro(-50, -4, -40, 8, TP);
+  zona('Sala de apoio', -50, P - 0.1, -4, -40, TP, 8);
+  luzes(-50, -4, -40, 8, TP, 3.5, true);
+  parede('z', -40, -4, 0, P, TP);
+  parede('z', -40, 4, 8, P, TP);
+  parede('x', -4, -50, -40, P, TP, janelas(-50, -40, 3.3, 2.0));
+  parede('z', -50, -4, 8, P, TP, janelas(-4, 8, 3.5, 2.0));
+  parede('x', 8, -50, -40, P, TP, [{ c: -45, l: 1.2, tipo: 'porta', folha: -1, corFolha: 0xd6d2c4 }]);
+  cx(-45.04, P, -3.9, -44.96, TP, 0.2, COR.vidro, { mat: 'vidro' });
+  for (const y of [P + 0.6, P + 1.1, P + 1.6]) vis(-45.06, y, -3.9, -44.94, y + 0.12, 0.2, 0x39b54a);
+  extintor(-44.7, P, 0.5);
+  extintor(-40.4, P, 4.3);
+  armarioAberto(quadro(-49.2, 5, 0, -1), P, COR.armario);
+  armarioFechado(quadro(0, 0, 1, 0), -49.8, 1, -49.2, 2.5, P);
+  mesa(quadro(0, 0, 1, 0), -48, -3, -46, -2, P, 0.76, COR.branco);
+  cadeira(quadro(-47, -1.5, 0, 1), 0, 0, P);
+  for (let i = 0; i < 3; i++) cx(-43.5 + i * 0.95, P, 6.8, -42.6 + i * 0.95, P + 0.6 + (i % 2) * 0.55, 7.7, 0xc89b63);
+  placa('SAÍDA ➜', -44.2, P + 2.55, 7.87, 'z', 0.8, 0.26, -1);
+
+  // ---------- TERRAÇO OESTE (corredor externo) ----------
+  piso(-50, 8, -34, 20, P, COR.concreto);
+  zona('Corredor externo', -50, P - 0.1, 8, -34, P + 4, 20);
+  parede('x', 8, -40, -34, P, TP, [], { semBarra: true, corCima: COR.muro });
+  parede('z', -50, 8, 20, P, TP, [], { semBarra: true, corCima: COR.muro });
+  const mureta = (x1, z1, x2, z2, y = P) => {
+    cx(x1, y, z1, x2, y + 0.45, z2, COR.muro);
+    vis(x1, y + 1.05, z1, x2, y + 1.1, z2, 0x5f6368);
+    bloqueio(x1, y, z1, x2, y + 1.6, z2);
+    const horiz = Math.abs(x2 - x1) > Math.abs(z2 - z1);
+    const de = horiz ? x1 : z1, ate = horiz ? x2 : z2;
+    for (let p = de; p <= ate; p += 0.25) {
+      if (horiz) vis(p, y + 0.45, z1 + 0.05, p + 0.03, y + 1.05, z1 + 0.08, 0x5f6368);
+      else vis(x1 + 0.05, y + 0.45, p, x1 + 0.08, y + 1.05, p + 0.03, 0x5f6368);
+    }
+  };
+  mureta(-50, 19.85, -34.1, 20);
+  vis(-46, P + 0.5, 8.11, -45.98, TP, 8.13, 0x6d4c41);
+  vis(-37.5, P + 0.5, 8.11, -37.48, TP, 8.13, 0x6d4c41);
+  arCondicionado(-49.8, 10, -49.35, 11, P);
+  arCondicionado(-49.8, 12.5, -49.35, 13.5, P);
+  cadeira(quadro(-36.5, 18.2, 0, -1), 0, 0, P);
+  vis(-42.4, P, 12.8, -41.6, P + 0.02, 13.6, 0x4e4e4e);
+  cx(-44, P, 16.4, -42.6, P + 1.0, 18.4, 0x7b7f86);
+  arvore(-38, P, 14, 0.7);
+
+  // ==================================================================
+  //  HALL DOS BANHEIROS (atrás do hall, mesmo nível)
+  // ==================================================================
+  piso(-6, -12, 8.4, 0, P, COR.granilite);
+  piso(8.4, -12, 14, -6.6, P, COR.granilite);
+  piso(8.4, -0.2, 12.6, 0, P, COR.granilite);
+  forro(-14, -12, 14, 0, TP);
+  luzes(-6, -12, 8.4, 0, TP, 4);
+  zona('Hall dos banheiros', -6, P - 0.1, -12, 14, TP, 0);
+  parede('x', -12, -14, -1.6, P, TP);
+  parede('x', -12, 1.6, 14, P, TP);
+  cx(12.6, NC, -6.6, 14, TP, 0, COR.parede); // poço do elevador
+  vis(12.75, P, -6.64, 13.85, P + 2.1, -6.6, 0xc7ccd1);
+  // escada que DESCE para a cantina (foto do hall com a escada)
   for (let i = 1; i <= 16; i++) {
     const zA = -(0.2 + 0.4 * i), zB = -(0.2 + 0.4 * (i - 1));
-    cx(8.5, 0, zA, 12.5, i * 0.25, zB, i % 2 ? 0x8a857e : 0x938e87);
-    vis(8.5, i * 0.25, zB - 0.06, 12.5, i * 0.25 + 0.01, zB, 0x5b5750); // focinho do degrau
+    cx(8.5, NC, zA, 12.5, -i * 0.25, zB, i % 2 ? 0x8a857e : 0x938e87);
+    vis(8.5, -i * 0.25, zB - 0.06, 12.5, -i * 0.25 + 0.01, zB, 0x5b5750);
   }
-  tatil(8.6, -0.4, 12.4, -0.2, 0, 2);
-  parede('z', 8.4, -6.6, 0, 0, N2);
-  parede('z', 8.4, -6.6, 0, N2, T2);
-  cx(12.6, 0, -6.6, 14, T2, 0, COR.parede); // poço do elevador
-  // corrimãos
-  vis(8.5, 0.9, -6.6, 8.56, 0.95, -0.2, 0xb0b5ba);
-  vis(12.44, 0.9, -6.6, 12.5, 0.95, -0.2, 0xb0b5ba);
-  for (let i = 0; i < 4; i++) {
-    const z = -1 - i * 1.6, y = 1 + (0.2 + 1 + i * 1.6) * 0.625;
-    vis(8.5, y - 0.6, z - 0.03, 8.56, y, z + 0.03, 0xb0b5ba);
-  }
-  zona('Escada', 8.4, -1, -6.6, 12.6, 6, 0);
-
-  // ---------- "Blocos" do térreo embaixo do 2º andar (fechados) ----------
-  const bloco = (x1, z1, x2, z2) => cx(x1, 0, z1, x2, 3.7, z2, COR.muro);
-  bloco(-14, -12, 8.4, 0);
-  bloco(8.4, -12, 14, -6.6);
-  bloco(-12, -62, 12, -12);
-  bloco(-1.6, -64, 1.6, -62);
-  bloco(14, -21.2, 52, -7.8);
-  bloco(14, -7.8, 48, 2);
-  bloco(14, 2, 40, 22);
-  bloco(-50, 4, -34, 24);
-  // janelinhas de enfeite nos blocos da frente
-  for (let x = 16; x < 39; x += 3.5) vis(x, 1.2, 22, x + 2, 2.8, 22.04, 0x6f8fae, 'basico');
-  for (let x = -48; x < -35; x += 3.5) vis(x, 1.2, 24, x + 2, 2.8, 24.04, 0x6f8fae, 'basico');
-
-  // ==================================================================
-  //  2º ANDAR
-  // ==================================================================
-
-  // ---------- MEZANINO (em volta do vão do hall) ----------
-  zona('Mezanino', -14, N2 - 0.1, 0, 14, T2, 20);
-  parede('z', -14, 0, 20, N2, T2, [{ c: 10, l: 3.6, tipo: 'vao', h: 3.0 }]); // para o corredor das janelas
-  parede('z', 14, 0, 20, N2, T2, [{ c: 10, l: 2.0, tipo: 'vao', h: 2.4 }]);  // porta do terraço
-  vis(13.88, N2, 8.95, 14.12, N2 + 2.45, 9.05, COR.aluminio);
-  vis(13.88, N2, 10.95, 14.12, N2 + 2.45, 11.05, COR.aluminio);
-  vis(13.88, N2 + 2.4, 9, 14.12, N2 + 2.48, 11, COR.aluminio);
-  vis(13.98, N2 + 0.6, 10.92, 14.02, N2 + 0.7, 11, 0x39b54a);
-  placa('TERRAÇO', 13.86, N2 + 2.75, 10, 'x', 1.2, 0.3, -1);
-  // guarda-corpo de vidro em volta do vão
-  const guarda = (x1, z1, x2, z2) => {
-    cx(x1, N2, z1, x2, N2 + 1.05, z2, COR.vidro, { mat: 'vidro' });
-    vis(x1 - 0.02, N2 + 1.05, z1 - 0.02, x2 + 0.02, N2 + 1.12, z2 + 0.02, COR.aluminio);
-    bloqueio(x1, N2, z1, x2, N2 + 1.5, z2);
-  };
-  guarda(-6.65, 5.92, 6.65, 6.0);
-  guarda(-6.65, 15.0, 6.65, 15.08);
-  guarda(-7.08, 6.35, -7.0, 10.15);
-  guarda(-7.08, 10.85, -7.0, 14.65);
-  guarda(7.0, 6.35, 7.08, 10.15);
-  guarda(7.0, 10.85, 7.08, 14.65);
-  forro(-14, 0, 14, 20, T2);
-  luzes(-14, 0, 14, 20, T2, 4.5, true);
-  // móveis do mezanino
-  for (const x of [-11, -3, 4.5]) {
-    cx(x, N2, 18.6, x + 2.2, N2 + 0.45, 19.4, 0x8a8f96);
-  }
-  sofa(quadro(-12.5, 3.0, 0, -1), -1.1, 1.1, N2, 0x34495e);
-  sofa(quadro(12.5, 3.0, 0, 1), -1.1, 1.1, N2, 0x34495e);
-  vaso(-13.2, N2, 13.5); vaso(13.2, N2, 6.5); vaso(-13.2, N2, 1); vaso(6, N2, 1);
-  lixeira(-8, N2, 19.3); lixeira(9, N2, 19.3, 0x2e7d32);
-  mochila(-12.5, N2, 15.8, 0x8e44ad);
-  placa('Bem-vindos!', 0, N2 + 2.5, 0.13, 'z', 2.4, 0.5, 1, '#ffffff', '#2e9e4f');
-
-  // ---------- HALL DOS BANHEIROS / ESCADA (2º andar) ----------
-  piso(-6, -12, 8.4, 0, N2, COR.granilite);
-  piso(8.4, -12, 14, -6.6, N2, COR.granilite);
-  forro(-14, -12, 14, 0, T2);
-  luzes(-6, -12, 8.4, 0, T2, 4);
-  zona('Hall dos banheiros', -6, N2 - 0.1, -12, 14, T2, 0);
-  parede('x', 0, 8.4, 12.6, N2, T2);                       // muro do vão da escada
-  parede('x', -12, -14, -1.6, N2, T2);                     // limite com a Sala 05
-  parede('x', -12, 1.6, 14, N2, T2);                       // limite com a Sala 06
-  // porta do elevador (2º andar)
-  vis(12.75, N2, -6.64, 13.85, N2 + 2.1, -6.6, 0xc7ccd1);
-  placa('ESCADA', 10.5, N2 + 2.75, -6.75, 'z', 1.2, 0.32, 0);
-  // placa direcional pendurada (igual à da foto)
-  vis(0.95, N2 + 2.9, -4.02, 1.05, T2, -3.98, COR.aluminio);
-  placa('SALAS 1-6  ·  LABORATÓRIOS', 1, N2 + 2.75, -4, 'z', 3.2, 0.32, 0, '#ffffff', '#2b2b2b');
-  placa('BANHEIROS  ·  ESCADA  ·  ELEVADOR', 1, N2 + 2.4, -4, 'z', 3.2, 0.32, 0, '#ffffff', '#2b2b2b');
-  hidrante(8.28, -4.6, 8.3, -3.8, N2);
-  vis(8.27, N2, -3.0, 8.3, T2, -2.9, COR.vermelho); // cano vermelho
-  extintor(8.1, N2, -2.4);
-  // bebedouro
-  cx(-5.8, N2, -11.6, -5.2, N2 + 1.0, -11.0, 0xc7ccd1);
-  vis(-5.85, N2 + 1.0, -11.65, -5.15, N2 + 1.05, -10.95, 0x9aa0a6);
-  cadeira(quadro(7.4, -1.2, 1, 0), 0, 0, N2, COR.branco);
-  mochila(7.6, N2, -9, 0x2c3e50);
-  vis(-5.88, N2 + 1.2, -2.0, -5.86, N2 + 2.3, -0.4, 0x2e9e4f, 'basico'); // mapa de fuga
-  // piso tátil do hall
-  tatil(-0.2, -12, 0.2, -0.2, N2, 0);
-  tatil(-5.9, -8.7, -0.2, -8.3, N2, 1);
-  tatil(-5.9, -2.7, -0.2, -2.3, N2, 1);
-  tatil(0.2, -9.7, 14, -9.3, N2, 1);
-  tatil(-0.6, -9.9, 0.6, -8.1, N2, 3);
-  tatil(-0.6, -3.1, 0.6, -1.9, N2, 3);
-  tatil(8.6, -7.6, 12.4, -6.7, N2, 2);
+  parede('z', 8.4, -6.6, 0, NC, -0.01);
+  parede('x', 0, 8.4, 12.6, NC, -0.01);
+  guardaBarras(8.35, -6.6, 8.45, -0.2, P);
+  guardaBarras(8.45, -6.7, 12.6, -6.6, P);
+  zona('Escada da cantina', 8.4, NC - 0.5, -6.6, 12.6, P - 0.1, 0);
+  placa('ESCADA ↓', 10.5, P + 2.75, -6.75, 'z', 1.2, 0.32, 0);
+  vis(0.95, P + 2.9, -4.02, 1.05, TP, -3.98, COR.aluminio);
+  placa('SALAS 1-6  ·  LABORATÓRIOS', 1, P + 2.75, -4, 'z', 3.2, 0.32, 0, '#ffffff', '#2b2b2b');
+  placa('BANHEIROS  ·  CANTINA  ·  ELEVADOR', 1, P + 2.4, -4, 'z', 3.2, 0.32, 0, '#ffffff', '#2b2b2b');
+  vis(13.15, P + 2.83, -9.52, 13.25, TP, -9.48, COR.aluminio);
+  placa('DEPARTAMENTO DE ENSINO', 13.2, P + 2.6, -9.5, 'x', 2.6, 0.45, 0);
+  hidrante(5.6, -11.9, 6.4, -11.88, P);
+  vis(6.95, P, -11.9, 7.05, TP, -11.88, COR.vermelho);
+  extintor(7.6, P, -11.6);
+  cx(-5.8, P, -11.6, -5.2, P + 1.0, -11.0, 0xc7ccd1); // bebedouro
+  vis(-5.85, P + 1.0, -11.65, -5.15, P + 1.05, -10.95, 0x9aa0a6);
+  cadeira(quadro(7.4, -1.2, 1, 0), 0, 0, P, COR.branco);
+  mochila(7.6, P, -9, 0x2c3e50);
+  vis(-5.88, P + 1.2, -2.0, -5.86, P + 2.3, -0.4, 0x2e9e4f, 'basico');
+  tatil(-0.2, -12, 0.2, -0.2, P, 0);
+  tatil(-5.9, -8.7, -0.2, -8.3, P, 1);
+  tatil(-5.9, -2.7, -0.2, -2.3, P, 1);
+  tatil(0.2, -9.7, 14, -9.3, P, 1);
+  tatil(-0.6, -9.9, 0.6, -8.1, P, 3);
+  tatil(-0.6, -3.1, 0.6, -1.9, P, 3);
+  tatil(8.6, -0.2, 12.4, 0, P, 2);
 
   // ---------- BANHEIROS MASCULINOS ----------
-  piso(-14, -12, -6, 0, N2, COR.pisoWC);
-  parede('x', 0, -14, -6, N2, T2);
-  parede('z', -6, -12, 0, N2, T2, [
+  piso(-14, -12, -6, 0, P, COR.pisoWC);
+  parede('z', -6, -12, 0, P, TP, [
     { c: -8.5, l: 1.0, tipo: 'porta', folha: -1 },
     { c: -2.5, l: 1.0, tipo: 'porta', folha: -1 },
   ]);
-  parede('x', -5, -14, -6, N2, T2, [], { corBaixo: 0x9aa0a6 });
-  parede('z', -14, -12, 0, N2, T2, [
+  parede('x', -5, -14, -6, P, TP, [], { corBaixo: 0x9aa0a6 });
+  parede('z', -14, -12, 0, P, TP, [
     { c: -9, l: 1.6, tipo: 'janela', peitoril: 1.9, topo: 2.6 },
     { c: -2.5, l: 1.2, tipo: 'janela', peitoril: 1.9, topo: 2.6 },
   ]);
-  placa('WC MASCULINO', -5.55, N2 + 2.6, -8.5 + 0.9, 'z', 0.7, 0.32, 0);
-  placa('WC PcD MASC.', -5.55, N2 + 2.6, -2.5 + 0.9, 'z', 0.7, 0.32, 0);
-  zona('WC Masculino', -14, N2 - 0.1, -12, -6, T2, -5);
-  zona('WC PcD Masculino', -14, N2 - 0.1, -5, -6, T2, 0);
-  luzes(-14, -12, -6, -5, T2, 3.5);
-  // cabines com portas (esconderijo clássico!)
+  placa('WC MASCULINO', -5.55, P + 2.6, -8.5 + 0.9, 'z', 0.7, 0.32, 0);
+  placa('WC PcD MASC.', -5.55, P + 2.6, -2.5 + 0.9, 'z', 0.7, 0.32, 0);
+  zona('WC Masculino', -14, P - 0.1, -12, -6, TP, -5);
+  zona('WC PcD Masculino', -14, P - 0.1, -5, -6, TP, 0);
+  luzes(-14, -12, -6, -5, TP, 3.5);
+  luzes(-14, -5, -6, 0, TP, 3.5);
   for (let i = 0; i < 3; i++) {
     const z0 = -12 + i * 1.7;
-    cx(-14, N2, z0 + 1.65, -12.3, N2 + 2.0, z0 + 1.7, COR.granito);      // divisória
-    cx(-12.35, N2, z0, -12.3, N2 + 2.0, z0 + 0.35, COR.granito);         // frente
-    cx(-12.35, N2, z0 + 1.15, -12.3, N2 + 2.0, z0 + 1.65, COR.granito);
-    cx(-12.3, N2 + 0.1, z0 + 1.1, -11.6, N2 + 1.95, z0 + 1.14, 0x7f8790); // portinha aberta
-    cx(-13.9, N2, z0 + 0.6, -13.4, N2 + 0.45, z0 + 1.1, COR.branco);      // vaso
+    cx(-14, P, z0 + 1.65, -12.3, P + 2.0, z0 + 1.7, COR.granito);
+    cx(-12.35, P, z0, -12.3, P + 2.0, z0 + 0.35, COR.granito);
+    cx(-12.35, P, z0 + 1.15, -12.3, P + 2.0, z0 + 1.65, COR.granito);
+    cx(-12.3, P + 0.1, z0 + 1.1, -11.6, P + 1.95, z0 + 1.14, 0x7f8790);
+    cx(-13.9, P, z0 + 0.6, -13.4, P + 0.45, z0 + 1.1, COR.branco);
   }
-  // mictórios e pias
-  for (let x = -11; x < -8; x += 0.9) cx(x, N2 + 0.5, -11.9, x + 0.4, N2 + 1.1, -11.6, COR.branco, { solido: false });
-  cx(-11.5, N2, -5.6, -8, N2 + 0.85, -5.1, COR.granito);
-  vis(-11.5, N2 + 1.2, -5.12, -8, N2 + 2.1, -5.1, 0xcfd8dc, 'basico'); // espelho
-  cx(-6.6, N2, -11.8, -6.2, N2 + 0.7, -11.4, COR.vermelho); // lixeira vermelha (foto)
-  // PcD
-  cx(-13.9, N2, -2.9, -13.3, N2 + 0.45, -2.2, COR.branco);
-  vis(-13.9, N2 + 0.7, -1.9, -13.88, N2 + 0.75, -1.1, 0xb0b5ba);
-  cx(-9.5, N2, -0.5, -8.3, N2 + 0.85, -0.12, COR.branco);
-  luzes(-14, -5, -6, 0, T2, 3.5);
+  for (let x = -11; x < -8; x += 0.9) cx(x, P + 0.5, -11.9, x + 0.4, P + 1.1, -11.6, COR.branco, { solido: false });
+  cx(-11.5, P, -5.6, -8, P + 0.85, -5.1, COR.granito);
+  vis(-11.5, P + 1.2, -5.12, -8, P + 2.1, -5.1, 0xcfd8dc, 'basico');
+  cx(-6.6, P, -11.8, -6.2, P + 0.7, -11.4, COR.vermelho);
+  cx(-13.9, P, -2.9, -13.3, P + 0.45, -2.2, COR.branco);
+  vis(-13.9, P + 0.7, -1.9, -13.88, P + 0.75, -1.1, 0xb0b5ba);
+  cx(-9.5, P, -0.5, -8.3, P + 0.85, -0.12, COR.branco);
 
-  // ---------- CORREDOR DAS SALAS (fotos 1 a 4) ----------
-  // Sala 05/06 ficam mais perto do hall; depois os Labs 03/04 (com as
-  // mesas empilhadas no corredor), e mais para o fundo as outras salas.
-  piso(-12, -62, 12, -12, N2, COR.granilite);
-  piso(-1.6, -64, 1.6, -62, N2, COR.granilite);
-  forro(-12, -62, 12, -12, T2);
-  forro(-1.6, -64, 1.6, -62, T2);
-  zona('Corredor das salas', -1.6, N2 - 0.1, -64, 1.6, T2, -12);
-
+  // ==================================================================
+  //  CORREDOR DAS SALAS E LABORATÓRIOS (fotos 1 a 4)
+  // ==================================================================
+  piso(-12, -62, 12, -12, P, COR.granilite);
+  piso(-1.6, -64, 1.6, -62, P, COR.granilite);
+  forro(-12, -62, 12, -12, TP);
+  forro(-1.6, -64, 1.6, -62, TP);
+  zona('Corredor das salas', -1.6, P - 0.1, -64, 1.6, TP, -12);
   const salasA = [
-    // [zMax, nome oeste, tipo oeste, nome leste, tipo leste]
     [-12, 'SALA 05', 'sala', 'SALA 06', 'sala'],
     [-22, 'LAB. INFORMÁTICA 03', 'lab', 'LAB. INFORMÁTICA 04', 'lab'],
     [-32, 'SALA 03', 'sala', 'SALA 04', 'sala'],
@@ -770,219 +917,157 @@ export function construirMapa(opcoes = {}) {
     [-52, 'SALA 01', 'sala', 'SALA 02', 'sala'],
   ];
   const portasA = salasA.map(([zMax]) => zMax - 2);
-  parede('z', -1.6, -64, -12, N2, T2, portasA.map((c) => ({ c, l: 1.0, tipo: 'porta', folha: -1 })));
-  parede('z', 1.6, -64, -12, N2, T2, portasA.map((c) => ({ c, l: 1.0, tipo: 'porta', folha: 1 })));
-  parede('x', -64, -1.6, 1.6, N2, T2, [{ c: 0, l: 1.8, tipo: 'janela' }]);
+  parede('z', -1.6, -64, -12, P, TP, portasA.map((c) => ({ c, l: 1.0, tipo: 'porta', folha: -1 })));
+  parede('z', 1.6, -64, -12, P, TP, portasA.map((c) => ({ c, l: 1.0, tipo: 'porta', folha: 1 })));
+  parede('x', -64, -1.6, 1.6, P, TP, [{ c: 0, l: 1.8, tipo: 'janela' }]);
   const janelasLaterais = [];
   for (const [zMax] of salasA) for (const k of [2, 5, 8]) janelasLaterais.push({ c: zMax - k, l: 2.0, tipo: 'janela' });
-  parede('z', -12, -62, -12, N2, T2, janelasLaterais);
-  parede('z', 12, -62, -12, N2, T2, janelasLaterais);
+  parede('z', -12, -62, -12, P, TP, janelasLaterais);
+  parede('z', 12, -62, -12, P, TP, janelasLaterais);
   for (const z of [-22, -32, -42, -52]) {
-    parede('x', z, -12, -1.6, N2, T2);
-    parede('x', z, 1.6, 12, N2, T2);
+    parede('x', z, -12, -1.6, P, TP);
+    parede('x', z, 1.6, 12, P, TP);
   }
-  parede('x', -62, -12, -1.6, N2, T2);
-  parede('x', -62, 1.6, 12, N2, T2);
-  luzes(-1.6, -64, 1.6, -12, T2, 4);
-  // nicho do fim do corredor (extintor, quadro de luz)
-  extintor(1.3, N2, -63.6);
-  vis(-1.5, N2 + 1.2, -63.0, -1.46, N2 + 2.0, -62.4, 0xc8cbc0);
-  tatil(-0.2, -63.8, 0.2, -12, N2, 0);
-
+  parede('x', -62, -12, -1.6, P, TP);
+  parede('x', -62, 1.6, 12, P, TP);
+  luzes(-1.6, -64, 1.6, -12, TP, 4);
+  extintor(1.3, P, -63.6);
+  vis(-1.5, P + 1.2, -63.0, -1.46, P + 2.0, -62.4, 0xc8cbc0);
+  tatil(-0.2, -63.8, 0.2, -12, P, 0);
   for (const [zMax, nO, tO, nL, tL] of salasA) {
     const z1 = zMax - 10, z2 = zMax;
     const c = zMax - 2;
     for (const [lado, nome, tipo] of [[-1, nO, tO], [1, nL, tL]]) {
       const xa = lado < 0 ? -12 : 1.6, xb = lado < 0 ? -1.6 : 12;
-      if (tipo === 'sala') salaDeAula(xa, z1, xb, z2, N2, '-z');
-      else laboratorioInformatica(xa, z1, xb, z2, N2, '-z');
-      luzes(xa, z1, xb, z2, T2, 3.4, true);
-      zona(nome.replace('LAB.', 'Lab.').replace('INFORMÁTICA', 'Informática').replace('SALA', 'Sala'), xa, N2 - 0.1, z1, xb, T2, z2);
-      // placa "bandeira" verde em cima da porta (como nas fotos)
-      placa(nome.replace('INFORMÁTICA ', 'INF. '), lado * 1.6 - lado * 0.45, N2 + 2.55, c + 0.75, 'z', 0.8, 0.34, 0);
-      // piso tátil em "H" na frente da porta
-      tatil(lado < 0 ? -1.5 : 0.2, c - 0.2, lado < 0 ? -0.2 : 1.5, c + 0.2, N2, 1);
-      tatil(lado < 0 ? -1.5 : 1.0, c - 0.6, lado < 0 ? -1.0 : 1.5, c + 0.6, N2, 3);
+      if (tipo === 'sala') salaDeAula(xa, z1, xb, z2, P, '-z');
+      else laboratorioInformatica(xa, z1, xb, z2, P, '-z');
+      luzes(xa, z1, xb, z2, TP, 3.4, true);
+      zona(nome.replace('LAB.', 'Lab.').replace('INFORMÁTICA', 'Informática').replace('SALA', 'Sala'), xa, P - 0.1, z1, xb, TP, z2);
+      placa(nome.replace('INFORMÁTICA ', 'INF. '), lado * 1.6 - lado * 0.45, P + 2.55, c + 0.75, 'z', 0.8, 0.34, 0);
+      tatil(lado < 0 ? -1.5 : 0.2, c - 0.2, lado < 0 ? -0.2 : 1.5, c + 0.2, P, 1);
+      tatil(lado < 0 ? -1.5 : 1.0, c - 0.6, lado < 0 ? -1.0 : 1.5, c + 0.6, P, 3);
     }
   }
-  // mesas e cadeiras empilhadas no corredor (foto 1 e 2)
+  // mesas e cadeiras empilhadas no corredor (fotos 1 e 2)
   for (const lado of [-1, 1]) {
     for (let z = -31.3; z < -26.5; z += 0.7) {
       const Q = quadro(lado * 1.2, z, 0, lado);
-      Q.box(-0.3, N2 + 0.72, -0.25, 0.3, N2 + 0.76, 0.25, COR.tampo, NS);
-      Q.box(-0.28, N2, -0.02, -0.25, N2 + 0.72, 0.02, COR.estrutura, NS);
-      Q.box(0.25, N2, -0.02, 0.28, N2 + 0.72, 0.02, COR.estrutura, NS);
-      // carteira de cabeça para baixo em cima
-      Q.box(-0.3, N2 + 0.76, -0.25, 0.3, N2 + 0.8, 0.25, COR.tampoEscuro, NS);
-      Q.box(-0.28, N2 + 0.8, -0.02, -0.25, N2 + 1.5, 0.02, COR.estrutura, NS);
-      Q.box(0.25, N2 + 0.8, -0.02, 0.28, N2 + 1.5, 0.02, COR.estrutura, NS);
-      Q.box(-0.3, N2 + 1.45, -0.2, 0.3, N2 + 1.5, 0.2, COR.azul, NS);
-      bloqueio(lado * 1.2 - 0.3, N2, z - 0.3, lado * 1.2 + 0.3, N2 + 1.5, z + 0.3);
+      Q.box(-0.3, P + 0.72, -0.25, 0.3, P + 0.76, 0.25, COR.tampo, NS);
+      Q.box(-0.28, P, -0.02, -0.25, P + 0.72, 0.02, COR.estrutura, NS);
+      Q.box(0.25, P, -0.02, 0.28, P + 0.72, 0.02, COR.estrutura, NS);
+      Q.box(-0.3, P + 0.76, -0.25, 0.3, P + 0.8, 0.25, COR.tampoEscuro, NS);
+      Q.box(-0.28, P + 0.8, -0.02, -0.25, P + 1.5, 0.02, COR.estrutura, NS);
+      Q.box(0.25, P + 0.8, -0.02, 0.28, P + 1.5, 0.02, COR.estrutura, NS);
+      Q.box(-0.3, P + 1.45, -0.2, 0.3, P + 1.5, 0.2, COR.azul, NS);
+      bloqueio(lado * 1.2 - 0.3, P, z - 0.3, lado * 1.2 + 0.3, P + 1.5, z + 0.3);
     }
-    cadeira(quadro(lado * 0.75, -26.2, lado, 0), 0, 0, N2);
-    cadeira(quadro(lado * 0.8, -31.8, 0, 1), 0, 0, N2);
+    cadeira(quadro(lado * 0.75, -26.2, lado, 0), 0, 0, P);
+    cadeira(quadro(lado * 0.8, -31.8, 0, 1), 0, 0, P);
   }
-  // cadeira branca e azul perto da Sala 05/06 (foto 3 e 4)
-  cadeira(quadro(-1.15, -17.5, 0, -1), 0, 0, N2, COR.branco);
-  cadeira(quadro(-1.15, -19.2, 0, -1), 0, 0, N2);
-  mochila(1.2, N2, -15.5);
-  lixeira(1.25, N2, -36.5, 0x9c6b4a);
-  lixeira(-1.25, N2, -46.5, 0x9c6b4a);
+  cadeira(quadro(-1.15, -17.5, 0, -1), 0, 0, P, COR.branco);
+  cadeira(quadro(-1.15, -19.2, 0, -1), 0, 0, P);
+  mochila(1.2, P, -15.5);
+  lixeira(1.25, P, -36.5, 0x9c6b4a);
+  lixeira(-1.25, P, -46.5, 0x9c6b4a);
 
-  // ---------- CORREDOR DA BIBLIOTECA (leste) ----------
-  piso(14, -21.2, 52, -7.8, N2, COR.granilite);
-  piso(14, -7.8, 48, 2, N2, COR.granilite);
-  forro(14, -21.2, 52, -7.8, T2);
-  forro(14, -7.8, 48, 2, T2);
-  zona('Corredor da biblioteca', 14, N2 - 0.1, -11.2, 52, T2, -7.8);
-  luzes(14, -11.2, 52, -7.8, T2, 3.8, true);
-  const norte = [[14, 24, 'SALA 07', 'sala'], [24, 34, 'SALA 08', 'sala'], [34, 46, 'BIBLIOTECA', 'bib'], [46, 52, 'ALMOXARIFADO', 'almox']];
+  // ==================================================================
+  //  CORREDOR DO DEPARTAMENTO DE ENSINO (fotos do hall, à direita)
+  // ==================================================================
+  piso(14, -21.2, 52, -7.8, P, COR.granilite);
+  piso(14, -7.8, 48, 2, P, COR.granilite);
+  forro(14, -21.2, 52, -7.8, TP);
+  forro(14, -7.8, 48, 2, TP);
+  zona('Corredor do Dep. de Ensino', 14, P - 0.1, -11.2, 52, TP, -7.8);
+  luzes(14, -11.2, 52, -7.8, TP, 3.8, true);
+  const norte = [[14, 24, 'SECRETARIA', 'escr'], [24, 34, 'COORDENAÇÃO', 'escr'], [34, 46, 'BIBLIOTECA', 'bib'], [46, 52, 'ALMOXARIFADO', 'almox']];
   const sul = [[14, 20, 'WC FEMININO', 'wc'], [20, 23, 'WC PcD FEM.', 'wcpcd'], [23, 36, 'SALA DOS PROF.', 'prof'], [36, 48, 'LAB. CIÊNCIAS', 'cien']];
-  parede('x', -11.2, 14, 52, N2, T2, norte.map(([a]) => ({ c: a + 2, l: 1.0, tipo: 'porta', folha: -1 })));
-  parede('x', -7.8, 14, 48, N2, T2, sul.map(([a, b]) => ({ c: Math.min(a + 2, (a + b) / 2), l: 1.0, tipo: 'porta', folha: 1 })));
-  parede('x', -7.8, 48, 52, N2, T2);
-  parede('z', 52, -21.2, -7.8, N2, T2, [{ c: -9.5, l: 1.8, tipo: 'janela' }]);
-  parede('z', 14, -21.2, -11.2, N2, T2);
-  parede('z', 14, -7.8, 0, N2, T2);
+  parede('x', -11.2, 14, 52, P, TP, norte.map(([a]) => ({ c: a + 2, l: 1.0, tipo: 'porta', folha: -1 })));
+  parede('x', -7.8, 14, 48, P, TP, sul.map(([a, b]) => ({ c: Math.min(a + 2, (a + b) / 2), l: 1.0, tipo: 'porta', folha: 1 })));
+  parede('x', -7.8, 48, 52, P, TP);
+  parede('z', 52, -21.2, -7.8, P, TP, [{ c: -9.5, l: 1.8, tipo: 'janela' }]);
+  parede('z', 14, -21.2, -11.2, P, TP);
+  parede('z', 14, -7.8, 0, P, TP);
   const janN = [], janS = [];
   for (const [a, b] of norte) janN.push(...janelas(a, b, 3.3, 2.0));
   for (const [a, b, , t] of sul) janS.push(...(t.startsWith('wc') ? janelas(a, b, 3, 1.0, { peitoril: 1.9, topo: 2.6 }) : janelas(a, b, 3.3, 2.0)));
-  parede('x', -21.2, 14, 52, N2, T2, janN);
-  parede('x', 2, 14, 48, N2, T2, janS);
-  for (const x of [24, 34, 46]) parede('z', x, -21.2, -11.2, N2, T2);
-  for (const x of [20, 23, 36]) parede('z', x, -7.8, 2, N2, T2);
-  parede('z', 48, -7.8, 2, N2, T2);
-  // nicho do fim do corredor (foto do quadro de luz e extintor)
-  vis(51.86, N2 + 1.0, -10.6, 51.9, N2 + 1.9, -10.0, 0xb8bdb0);
-  extintor(51.6, N2, -8.2);
-  tatil(14, -9.7, 51.8, -9.3, N2, 0);
+  parede('x', -21.2, 14, 52, P, TP, janN);
+  parede('x', 2, 14, 48, P, TP, janS);
+  for (const x of [24, 34, 46]) parede('z', x, -21.2, -11.2, P, TP);
+  for (const x of [20, 23, 36]) parede('z', x, -7.8, 2, P, TP);
+  parede('z', 48, -7.8, 2, P, TP);
+  vis(51.86, P + 1.0, -10.6, 51.9, P + 1.9, -10.0, 0xb8bdb0);
+  extintor(51.6, P, -8.2);
+  for (const x of [18.5, 28.5, 40.5]) extintor(x, P, -8.05);
+  tatil(14, -9.7, 51.8, -9.3, P, 0);
   for (const [a, b, nome, tipo] of norte) {
     const z1 = -21.2, z2 = -11.2;
-    if (tipo === 'sala') salaDeAula(a, z1, b, z2, N2, '+x');
-    else if (tipo === 'bib') biblioteca(a, z1, b, z2, N2, '+x');
-    else almoxarifado(a, z1, b, z2, N2, '+x');
-    luzes(a, z1, b, z2, T2, 3.4, true);
-    zona(nome[0] + nome.slice(1).toLowerCase(), a, N2 - 0.1, z1, b, T2, z2);
-    placa(nome, a + 2 + 0.75, N2 + 2.55, -11.2 - 0.45 + 0.9, 'x', 0.8, 0.34, 0);
-    tatil(a + 1.8, -11.1, a + 2.2, -9.7, N2, 1);
-    lixeira(a + 3.2, N2, -10.9, 0xb5651d);
+    if (tipo === 'escr') escritorio(a, z1, b, z2, P, '+x');
+    else if (tipo === 'bib') biblioteca(a, z1, b, z2, P, '+x');
+    else almoxarifado(a, z1, b, z2, P, '+x');
+    luzes(a, z1, b, z2, TP, 3.4, true);
+    zona(nome[0] + nome.slice(1).toLowerCase(), a, P - 0.1, z1, b, TP, z2);
+    placa(nome, a + 2 + 0.75, P + 2.55, -10.75, 'x', 0.8, 0.34, 0);
+    tatil(a + 1.8, -11.1, a + 2.2, -9.7, P, 1);
+    vis(a + 3.4, P + 1.0, -11.12, a + 4.2, P + 2.0, -11.08, 0xf8f8f0, 'basico'); // quadro de avisos
   }
   for (const [a, b, nome, tipo] of sul) {
     const z1 = -7.8, z2 = 2;
     const c = Math.min(a + 2, (a + b) / 2);
-    if (tipo === 'prof') salaProfessores(a, z1, b, z2, N2, '+x');
-    else if (tipo === 'cien') laboratorioCiencias(a, z1, b, z2, N2, '+x');
-    luzes(a, z1, b, z2, T2, 3.3, true);
-    zona(nome.replace('FEM.', 'Feminino').replace('PROF.', 'Professores'), a, N2 - 0.1, z1, b, T2, z2);
-    placa(nome, c + 0.75, N2 + 2.55, -7.8 - 0.55, 'x', 0.8, 0.34, 0);
-    tatil(c - 0.2, -9.3, c + 0.2, -7.9, N2, 1);
+    if (tipo === 'prof') salaProfessores(a, z1, b, z2, P, '+x');
+    else if (tipo === 'cien') laboratorioCiencias(a, z1, b, z2, P, '+x');
+    luzes(a, z1, b, z2, TP, 3.3, true);
+    zona(nome.replace('FEM.', 'Feminino').replace('PROF.', 'Professores'), a, P - 0.1, z1, b, TP, z2);
+    placa(nome, c + 0.75, P + 2.55, -8.35, 'x', 0.8, 0.34, 0);
+    tatil(c - 0.2, -9.3, c + 0.2, -7.9, P, 1);
   }
-  // banheiro feminino: cabines
   for (let i = 0; i < 3; i++) {
     const x0 = 14 + i * 1.7;
-    cx(x0 + 1.65, N2, 0.3, x0 + 1.7, N2 + 2.0, 2, COR.granito);
-    cx(x0, N2, 0.3, x0 + 0.35, N2 + 2.0, 0.35, COR.granito);
-    cx(x0 + 1.15, N2, 0.3, x0 + 1.65, N2 + 2.0, 0.35, COR.granito);
-    cx(x0 + 1.1, N2 + 0.1, -0.4, x0 + 1.14, N2 + 1.95, 0.3, 0x7f8790);
-    cx(x0 + 0.6, N2, 1.4, x0 + 1.1, N2 + 0.45, 1.9, COR.branco);
+    cx(x0 + 1.65, P, 0.3, x0 + 1.7, P + 2.0, 2, COR.granito);
+    cx(x0, P, 0.3, x0 + 0.35, P + 2.0, 0.35, COR.granito);
+    cx(x0 + 1.15, P, 0.3, x0 + 1.65, P + 2.0, 0.35, COR.granito);
+    cx(x0 + 1.1, P + 0.1, -0.4, x0 + 1.14, P + 1.95, 0.3, 0x7f8790);
+    cx(x0 + 0.6, P, 1.4, x0 + 1.1, P + 0.45, 1.9, COR.branco);
   }
-  cx(14.15, N2, -6.5, 14.6, N2 + 0.85, -3.0, COR.granito);
-  vis(14.11, N2 + 1.2, -6.5, 14.13, N2 + 2.1, -3.0, 0xcfd8dc, 'basico');
-  cx(19.4, N2, -7.5, 19.8, N2 + 0.7, -7.1, COR.vermelho);
-  cx(22.2, N2, 1.2, 22.85, N2 + 0.45, 1.85, COR.branco);
+  cx(14.15, P, -6.5, 14.6, P + 0.85, -3.0, COR.granito);
+  vis(14.11, P + 1.2, -6.5, 14.13, P + 2.1, -3.0, 0xcfd8dc, 'basico');
+  cx(19.4, P, -7.5, 19.8, P + 0.7, -7.1, COR.vermelho);
+  cx(22.2, P, 1.2, 22.85, P + 0.45, 1.85, COR.branco);
 
-  // ---------- TERRAÇO (leste, foto do final do vídeo) ----------
-  piso(14, 2, 40, 22, N2, COR.concreto);
-  zona('Terraço', 14, N2 - 0.1, 2, 40, N2 + 4, 22);
-  const mureta = (x1, z1, x2, z2) => {
-    cx(x1, N2, z1, x2, N2 + 0.45, z2, COR.muro);
-    vis(x1, N2 + 1.05, z1, x2, N2 + 1.1, z2, 0x5f6368);
-    bloqueio(x1, N2, z1, x2, N2 + 1.6, z2);
-    const horiz = Math.abs(x2 - x1) > Math.abs(z2 - z1);
-    const de = horiz ? x1 : z1, ate = horiz ? x2 : z2;
-    for (let p = de; p <= ate; p += 0.25) {
-      if (horiz) vis(p, N2 + 0.45, z1 + 0.05, p + 0.03, N2 + 1.05, z1 + 0.08, 0x5f6368);
-      else vis(x1 + 0.05, N2 + 0.45, p, x1 + 0.08, N2 + 1.05, p + 0.03, 0x5f6368);
-    }
-  };
+  // ---------- TERRAÇO (sai pela porta de vidro do hall) ----------
+  piso(14, 2, 40, 22, P, COR.concreto);
+  zona('Terraço', 14, P - 0.1, 2, 40, P + 4, 22);
   mureta(14, 21.85, 40, 22);
   mureta(39.85, 2, 40, 21.85);
   mureta(14, 20.05, 14.15, 21.85);
-  // canteiros com árvores pequenas
   for (const [x, z] of [[20, 9], [30, 9], [24, 16.5], [34, 16]]) {
-    cx(x - 1.1, N2, z - 1.1, x + 1.1, N2 + 0.6, z + 1.1, 0x7b7f86);
-    vis(x - 1.0, N2 + 0.6, z - 1.0, x + 1.0, N2 + 0.62, z + 1.0, 0x6b4f3a);
-    arvore(x, N2 + 0.6, z, 0.7);
+    cx(x - 1.1, P, z - 1.1, x + 1.1, P + 0.6, z + 1.1, 0x7b7f86);
+    vis(x - 1.0, P + 0.6, z - 1.0, x + 1.0, P + 0.62, z + 1.0, 0x6b4f3a);
+    arvore(x, P + 0.6, z, 0.7);
   }
-  for (const [x, z] of [[16, 21], [19, 21], [36, 21], [39, 18], [39, 12], [39, 5]]) vaso(x, N2, z, 0.9);
-  // mesa preta com cadeiras
-  mesa(quadro(0, 0, 1, 0), 27, 3.4, 28.4, 4.4, N2, 0.75, COR.preto, COR.preto);
-  cadeira(quadro(26.5, 3.9, 0, 1), 0, 0, N2, COR.preto);
-  cadeira(quadro(28.9, 3.9, 0, -1), 0, 0, N2, COR.preto);
-  // condensadoras de ar-condicionado (esconderijos)
-  arCondicionado(16, 2.15, 17, 2.6, N2);
-  arCondicionado(32, 2.15, 33, 2.6, N2);
-  arCondicionado(37, 2.15, 38, 2.6, N2);
-  vis(22, N2, 12, 23.6, N2 + 0.02, 13.2, 0xe0ddd5); // pano no chão
-  cx(14.2, N2, 14, 16.4, N2 + 0.45, 14.6, 0x8a8f96);  // banco
+  for (const [x, z] of [[16, 21], [19, 21], [36, 21], [39, 18], [39, 12], [39, 5]]) vaso(x, P, z, 0.9);
+  mesa(quadro(0, 0, 1, 0), 27, 3.4, 28.4, 4.4, P, 0.75, COR.preto, COR.preto);
+  cadeira(quadro(26.5, 3.9, 0, 1), 0, 0, P, COR.preto);
+  cadeira(quadro(28.9, 3.9, 0, -1), 0, 0, P, COR.preto);
+  arCondicionado(16, 2.15, 17, 2.6, P);
+  arCondicionado(32, 2.15, 33, 2.6, P);
+  arCondicionado(37, 2.15, 38, 2.6, P);
+  vis(22, P, 12, 23.6, P + 0.02, 13.2, 0xe0ddd5);
+  cx(14.2, P, 11, 16.4, P + 0.45, 11.6, 0x8a8f96);
 
-  // ---------- CORREDOR DAS JANELAS (oeste, foto com alunos sentados) ----------
-  piso(-40, 8.2, -14, 11.8, N2, COR.granilite);
-  forro(-40, 8.2, -14, 11.8, T2);
-  // teto do auditório (laje) dos dois lados do corredor
-  piso(-34, 0, -14, 8.2, N2, 0xd9d7d0);
-  piso(-34, 11.8, -14, 20, N2, 0xd9d7d0);
-  vis(-34, 3.64, 8.2, -14, 3.7, 11.8, 0xd8d2c8);
-  zona('Corredor das janelas', -40, N2 - 0.1, 8.2, -14, T2, 11.8);
-  parede('x', 8.2, -40, -14, N2, T2, janelas(-40, -14, 3.0, 2.1));
-  parede('x', 11.8, -40, -14, N2, T2, janelas(-40, -14, 3.0, 2.1));
-  luzes(-40, 8.2, -14, 11.8, T2, 4, false);
-  tatil(-40, 9.8, -14, 10.2, N2, 0);
-  vis(-27.05, N2 + 2.6, 9.9, -26.95, T2, 10.1, COR.aluminio);
-  placa('SALA DE APOIO  ·  TERRAÇO', -27, N2 + 2.5, 10, 'x', 2.8, 0.34, 0, '#ffffff', '#2b2b2b');
-  // cartaz de trabalho escolar no chão e mochilas
-  vis(-22, N2, 10.8, -20.6, N2 + 0.02, 11.6, 0xb08a5a);
-  mochila(-19, N2, 11.5, 0x16a085); mochila(-30, N2, 8.5, 0xc0392b); mochila(-33, N2, 11.5);
-  vis(-16, N2 + 1.4, 11.66, -15.0, N2 + 2.2, 11.68, 0xf1c40f, 'basico');
-
-  // ---------- SALA DE APOIO (painel de vidro com faixas verdes) ----------
-  piso(-50, 4, -40, 16, N2, COR.granilite);
-  forro(-50, 4, -40, 16, T2);
-  zona('Sala de apoio', -50, N2 - 0.1, 4, -40, T2, 16);
-  luzes(-50, 4, -40, 16, T2, 3.5, true);
-  parede('z', -40, 4, 8.2, N2, T2);
-  parede('z', -40, 11.8, 16, N2, T2);
-  parede('x', 4, -50, -40, N2, T2, janelas(-50, -40, 3.3, 2.0));
-  parede('z', -50, 4, 16, N2, T2, janelas(4, 16, 3.5, 2.0));
-  parede('x', 16, -50, -40, N2, T2, [{ c: -45, l: 1.2, tipo: 'porta', folha: -1, corFolha: 0xd6d2c4 }]);
-  // divisória de vidro com faixas verdes
-  cx(-45.04, N2, 4.1, -44.96, T2, 8.2, COR.vidro, { mat: 'vidro' });
-  for (const y of [N2 + 0.6, N2 + 1.1, N2 + 1.6]) vis(-45.06, y, 4.1, -44.94, y + 0.12, 8.2, 0x39b54a);
-  extintor(-44.7, N2, 8.5);
-  extintor(-40.4, N2, 12.3);
-  vis(-40.13, N2 + 2.3, 12.8, -40.11, N2 + 2.6, 13.4, COR.verde, 'basico');
-  armarioAberto(quadro(-49.2, 13, 0, -1), N2, COR.armario);
-  armarioFechado(quadro(0, 0, 1, 0), -49.8, 9, -49.2, 10.5, N2);
-  mesa(quadro(0, 0, 1, 0), -48, 5, -46, 6, N2, 0.76, COR.branco);
-  cadeira(quadro(-47, 6.5, 0, 1), 0, 0, N2);
-  for (let i = 0; i < 3; i++) cx(-43.5 + i * 0.95, N2, 14.8, -42.6 + i * 0.95, N2 + 0.6 + (i % 2) * 0.55, 15.7, 0xc89b63);
-  placa('SAÍDA ➜', -44.2, N2 + 2.55, 15.87, 'z', 0.8, 0.26, -1);
-
-  // ---------- TERRAÇO OESTE (corredor externo, final do vídeo 5) ----------
-  piso(-50, 16, -34, 24, N2, COR.concreto);
-  zona('Corredor externo', -50, N2 - 0.1, 16, -34, N2 + 4, 24);
-  parede('x', 16, -40, -34, N2, T2, [], { semBarra: true, corCima: COR.muro });
-  parede('z', -50, 16, 24, N2, T2, [], { semBarra: true, corCima: COR.muro });
-  mureta(-50, 23.85, -34, 24);
-  mureta(-34.15, 16, -34, 23.85);
-  vis(-46, N2 + 0.5, 16.11, -45.98, T2, 16.13, 0x6d4c41); // cano
-  vis(-37.5, N2 + 0.5, 16.11, -37.48, T2, 16.13, 0x6d4c41);
-  arCondicionado(-49.8, 18, -49.35, 19, N2);
-  arCondicionado(-49.8, 20.5, -49.35, 21.5, N2);
-  cadeira(quadro(-36.5, 22.2, 0, -1), 0, 0, N2);
-  vis(-42.4, N2, 18.8, -41.6, N2 + 0.02, 19.6, 0x4e4e4e); // ralo
-  vis(-41.6, N2, 19.2, -41.0, N2 + 0.02, 19.5, 0xa0303a); // mancha vermelha
-  cx(-44, N2, 21.4, -42.6, N2 + 1.0, 23.4, 0x7b7f86); // caixa de concreto
+  // ==================================================================
+  //  CANTINA (desce pela escada do hall dos banheiros)
+  //  (posição provisória: mande um vídeo da cantina para deixar igual!)
+  // ==================================================================
+  piso(-10, -26, 14, -6.6, NC, 0xd9cbb3);
+  cx(-10, -0.6, -26, 14, -0.36, -6.6, COR.forro);
+  zona('Cantina', -10, NC - 0.5, -26, 14, -0.5, -6.6);
+  parede('x', -6.6, -10, 8.4, NC, TC);
+  parede('x', -26, -10, 14, NC, TC);
+  parede('z', -10, -26, -6.6, NC, TC, janelas(-26, -6.6, 4, 2.2, { peitoril: 2.0, topo: 2.9 }));
+  parede('z', 14, -26, -6.6, NC, TC);
+  luzes(-10, -26, 14, -6.6, TC, 4, true);
+  cantina(-10, -26, 14, -6.6, NC);
+  placa('CANTINA ➜', 10.5, NC + 2.6, -6.75, 'z', 1.4, 0.32, -1, '#d35400', '#ffffff');
 
   // ------------------------------------------------------------------
   //  PONTOS DE NASCIMENTO

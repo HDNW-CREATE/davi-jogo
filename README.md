@@ -23,6 +23,13 @@ O **servidor** decide o tempo, quem foi pintado e a troca de time (as bolinhas s
 | Pular | espaço | botão PULAR |
 | Placar | TAB | botão 🏆 |
 
+## O mapa
+- **Entrada = 2º andar** (mesmo nível): praça, hall de entrada com pé-direito duplo, recepção, auditório,
+  banheiros, corredor das salas e laboratórios, corredor do Departamento de Ensino, corredor das janelas,
+  sala de apoio e terraços.
+- **3º andar**: mezanino em volta do vão do hall (sobe pela escada do hall). Vai crescer com o vídeo do 3º andar.
+- **Cantina**: desce pela escada ao lado dos banheiros (posição provisória).
+
 ## Rodar no seu computador
 1. Instale o **Node.js** (versão LTS) em https://nodejs.org
 2. Baixe este projeto (no GitHub: botão verde **Code → Download ZIP**) e descompacte.
